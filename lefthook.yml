@@ -1,0 +1,5 @@
+remotes:
+  - git_url: https://github.com/jilvin/rust-preflight.git
+    ref: main
+    configs:
+      - lefthook-rust.yml

@@ -1,0 +1,62 @@
+﻿name: E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-ci:
+    uses: jilvin/rust-preflight/.github/workflows/rust-ci.yml@main
+
+  rust-ci-tag:
+    uses: jilvin/rust-preflight/.github/workflows/rust-ci.yml@v0.1.0-alpha.1
+
+  hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pre-commit and lefthook
+        run: |
+          pip install --no-cache-dir pre-commit
+          npm install -g lefthook
+
+      - name: Test remote pre-commit hooks (main)
+        run: |
+          pre-commit run --all-files
+          pre-commit run --hook-stage pre-push --all-files
+
+      - name: Test remote lefthook config (main)
+        run: |
+          lefthook run pre-commit --all-files
+          lefthook run pre-push --all-files
+
+      - name: Test remote pre-commit and lefthook (v0.1.0-alpha.1)
+        run: |
+          sed "s/rev: main/rev: v0.1.0-alpha.1/" .pre-commit-config.yaml > /tmp/pre-commit-tag.yaml
+          pre-commit run --config /tmp/pre-commit-tag.yaml --all-files
+          pre-commit run --config /tmp/pre-commit-tag.yaml --hook-stage pre-push --all-files
+          rm -f /tmp/pre-commit-tag.yaml
+
+          sed -i "s/ref: main/ref: v0.1.0-alpha.1/" lefthook.yml
+          lefthook run pre-commit --all-files
+          lefthook run pre-push --all-files
+          git checkout -- lefthook.yml

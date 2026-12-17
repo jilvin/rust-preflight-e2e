@@ -1,0 +1,10 @@
+repos:
+  - repo: https://github.com/jilvin/rust-preflight
+    rev: main
+    hooks:
+      - id: cargo-check
+      - id: cargo-fmt
+      - id: cargo-clippy
+      - id: cargo-deny
+      - id: cargo-test
+      - id: cargo-test-doc
